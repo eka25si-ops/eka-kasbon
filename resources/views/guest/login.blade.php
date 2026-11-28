@@ -7,8 +7,11 @@
   @include('partials.guest-alert')
   <form action="{{ route('login.process') }}" method="POST" class="bg-white rounded-lg shadow p-6">
     @csrf
-    @include('partials.guest-input', ['name' => 'username', 'label' => 'Username'])
+    @include('partials.guest-input', ['name' => 'email', 'label' => 'Email', 'type' => 'email'])
     @include('partials.guest-input', ['name' => 'password', 'label' => 'Password', 'type' => 'password'])
+    <label class="flex items-center mb-4 text-sm">
+      <input type="checkbox" name="remember" value="1" class="mr-2"> Remember me
+    </label>
     <button class="w-full bg-orange-500 text-white py-2 rounded-lg font-semibold hover:bg-orange-600">Login</button>
   </form>
 </div>

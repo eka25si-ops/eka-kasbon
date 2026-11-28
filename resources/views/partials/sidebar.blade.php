@@ -30,3 +30,14 @@
     @endif
   @endforeach
 </ul>
+<div class="mt-4 mb-4 p-3 hide-sidebar-mini">
+  <div class="text-center mb-3">
+    <div class="font-weight-bold">{{ Auth::user()->name }}</div>
+    <span class="badge badge-primary">{{ ucfirst(Auth::user()->role) }}</span>
+    <small class="text-muted d-block mt-1">Login terakhir: {{ session('last_login') }}</small>
+  </div>
+  <form action="{{ route('logout') }}" method="POST">
+    @csrf
+    <button class="btn btn-danger btn-block">Logout</button>
+  </form>
+</div>
