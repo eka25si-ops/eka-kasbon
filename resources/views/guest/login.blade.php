@@ -13,6 +13,10 @@
       <input type="checkbox" name="remember" value="1" class="mr-2"> Remember me
     </label>
     <button class="w-full bg-orange-500 text-white py-2 rounded-lg font-semibold hover:bg-orange-600">Login</button>
+    <div class="flex justify-between text-sm mt-4">
+  <a href="{{ route('password.request') }}" class="text-orange-500 hover:underline">Lupa password?</a>
+  <a href="{{ route('register') }}" class="text-orange-500 hover:underline">Belum punya akun? Register</a>
+</div>
   </form>
 </div>
 @endsection

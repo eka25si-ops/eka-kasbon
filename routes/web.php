@@ -14,6 +14,8 @@ Route::get('/auth', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/auth', [AuthController::class, 'login'])->name('login.process');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.process');
+Route::get('/lupa-password', [AuthController::class, 'showForgot'])->name('password.request');
+Route::post('/lupa-password', [AuthController::class, 'resetPassword'])->name('password.reset.process');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // Khusus role pelanggan

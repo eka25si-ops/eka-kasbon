@@ -9,13 +9,14 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    // ---------- LOGIN ----------
     public function showLogin()
     {
-       if (Auth::check()) {
-        return redirect()->route(Auth::user()->role === 'admin' ? 'dashboard' : 'pelanggan.dashboard');
-    }
+        if (Auth::check()) {
+            return redirect()->route(Auth::user()->role === 'admin' ? 'dashboard' : 'pelanggan.dashboard');
+        }
 
-    return view('guest.login');
+        return view('guest.login');
     }
 
     public function login(Request $request)
@@ -34,13 +35,11 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            // data tambahan di session, terpisah dari status login
             session(['last_login' => now()->format('d M Y H:i')]);
 
-            $user = Auth::user();
+            $user   = Auth::user();
+            $tujuan = $user->role === 'admin' ? 'dashboard' : 'pelanggan.dashboard';
 
-            // sementara: admin ke dashboard, role lain ke home (diubah di langkah 5)
-$tujuan = $user->role === 'admin' ? 'dashboard' : 'pelanggan.dashboard';
             return redirect()->route($tujuan)
                 ->with('success', 'Login berhasil. Anda masuk sebagai ' . ucfirst($user->role) . '.');
         }
@@ -50,17 +49,7 @@ $tujuan = $user->role === 'admin' ? 'dashboard' : 'pelanggan.dashboard';
             ->with('error', 'Email atau password salah.');
     }
 
-    public function logout(Request $request)
-    {
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('login')
-            ->with('success', 'Anda berhasil logout.');
-    }
-
-    // ---- Register: versi lama, diperbarui di langkah 6 ----
+    // ---------- REGISTER ----------
     public function showRegister()
     {
         return view('guest.register');
@@ -72,12 +61,64 @@ $tujuan = $user->role === 'admin' ? 'dashboard' : 'pelanggan.dashboard';
             'name'     => 'required|string|max:100',
             'email'    => 'required|email|unique:users,email',
             'password' => 'required|min:6|confirmed',
-        ], ['required' => ':attribute wajib diisi.']);
+        ], [
+            'required'  => ':attribute wajib diisi.',
+            'email'     => 'Format :attribute tidak valid.',
+            'unique'    => ':attribute sudah terdaftar.',
+            'min'       => ':attribute minimal :min karakter.',
+            'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+        ], [
+            'name' => 'Nama', 'email' => 'Email', 'password' => 'Password',
+        ]);
 
-        $data['password'] = Hash::make($data['password']);
-        User::create($data);
+        // role pelanggan diberikan otomatis, tidak dipilih user
+        User::forceCreate([
+            'name'     => $data['name'],
+            'email'    => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role'     => 'pelanggan',
+        ]);
 
         return redirect()->route('login')
-            ->with('success', 'Registrasi berhasil. Silakan login.');
+            ->with('success', 'Registrasi berhasil. Anda terdaftar sebagai Pelanggan, silakan login.');
+    }
+
+    // ---------- LUPA PASSWORD ----------
+    public function showForgot()
+    {
+        return view('guest.forgot-password');
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'email'    => 'required|email|exists:users,email',
+            'password' => 'required|min:6|confirmed',
+        ], [
+            'required'  => ':attribute wajib diisi.',
+            'email'     => 'Format :attribute tidak valid.',
+            'exists'    => ':attribute tidak terdaftar.',
+            'min'       => ':attribute minimal :min karakter.',
+            'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+        ], [
+            'email' => 'Email', 'password' => 'Password baru',
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+        $user->forceFill(['password' => Hash::make($data['password'])])->save();
+
+        return redirect()->route('login')
+            ->with('success', 'Password berhasil direset. Silakan login dengan password baru.');
+    }
+
+    // ---------- LOGOUT ----------
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')
+            ->with('success', 'Anda berhasil logout.');
     }
 }
