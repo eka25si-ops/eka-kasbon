@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,13 @@ Route::post('/register', [AuthController::class, 'register'])->name('register.pr
 Route::get('/lupa-password', [AuthController::class, 'showForgot'])->name('password.request');
 Route::post('/lupa-password', [AuthController::class, 'resetPassword'])->name('password.reset.process');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Login with Google
+Route::get('/auth/redirect-google', [AuthController::class, 'redirectToGoogle'])
+    ->name('redirect.google');
+
+Route::get('/google/callback', [AuthController::class, 'handleGoogleCallback'])
+    ->name('google.callback');
 
 // Khusus role pelanggan
 Route::middleware(['auth', 'checkrole:pelanggan'])->group(function () {

@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Pelanggan;
 use App\Models\Utang;
+use App\Notifications\KasbonBaruNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 
 class UtangController extends Controller
 {
@@ -58,10 +61,19 @@ class UtangController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules(), $this->messages(), $this->attributes());
-        Utang::create($data);
+        $utang = Utang::create($data);
+        $utang->load('pelanggan');
+
+        // Kirim notifikasi email kasbon baru (ke email pelanggan jika ada, atau email admin yang login)
+        $emailTujuan = $utang->pelanggan->email ?? Auth::user()->email;
+
+        if ($emailTujuan) {
+            Notification::route('mail', $emailTujuan)
+                ->notify(new KasbonBaruNotification($utang));
+        }
 
         return redirect()->route('utang.index')
-            ->with('success', 'Data utang berhasil ditambahkan.');
+            ->with('success', 'Data utang berhasil ditambahkan dan notifikasi email terkirim.');
     }
 
     public function edit(Utang $utang)

@@ -23,8 +23,8 @@
       <li class="menu-header">{{ $m['header'] }}</li>
     @else
       <li class="{{ !empty($m['pattern']) && request()->is($m['pattern']) ? 'active' : '' }}">
-        <a class="nav-link" href="{{ $m['route'] ? route($m['route']) : '#' }}">
-          <i class="fas {{ $m['icon'] }}"></i> <span>{{ $m['label'] }}</span>
+<a class="nav-link" href="{{ ($m['route'] && Route::has($m['route'])) ? route($m['route']) : '#' }}">
+              <i class="fas {{ $m['icon'] }}"></i> <span>{{ $m['label'] }}</span>
         </a>
       </li>
     @endif

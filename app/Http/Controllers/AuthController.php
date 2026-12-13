@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Socialite\Facades\Socialite;
+use App\Notifications\WelcomeUser;
 
 class AuthController extends Controller
 {
@@ -68,16 +70,21 @@ class AuthController extends Controller
             'min'       => ':attribute minimal :min karakter.',
             'confirmed' => 'Konfirmasi :attribute tidak cocok.',
         ], [
-            'name' => 'Nama', 'email' => 'Email', 'password' => 'Password',
+            'name'     => 'Nama',
+            'email'    => 'Email',
+            'password' => 'Password',
         ]);
 
         // role pelanggan diberikan otomatis, tidak dipilih user
-        User::forceCreate([
+        $user = User::forceCreate([
             'name'     => $data['name'],
             'email'    => $data['email'],
             'password' => Hash::make($data['password']),
             'role'     => 'pelanggan',
         ]);
+
+        // Kirim notifikasi email ke user baru
+        $user->notify(new WelcomeUser());
 
         return redirect()->route('login')
             ->with('success', 'Registrasi berhasil. Anda terdaftar sebagai Pelanggan, silakan login.');
@@ -101,7 +108,8 @@ class AuthController extends Controller
             'min'       => ':attribute minimal :min karakter.',
             'confirmed' => 'Konfirmasi :attribute tidak cocok.',
         ], [
-            'email' => 'Email', 'password' => 'Password baru',
+            'email'    => 'Email',
+            'password' => 'Password baru',
         ]);
 
         $user = User::where('email', $data['email'])->first();
@@ -120,5 +128,35 @@ class AuthController extends Controller
 
         return redirect()->route('login')
             ->with('success', 'Anda berhasil logout.');
+    }
+
+    // ---------- LOGIN WITH GOOGLE ----------
+    public function redirectToGoogle()
+    {
+        return Socialite::driver('google')->redirect();
+    }
+
+    public function handleGoogleCallback(Request $request)
+    {
+        $googleUser = Socialite::driver('google')->user();
+        $email_user = $googleUser->email;
+
+        // Cari user di database berdasarkan email Google
+        $user = User::where('email', $email_user)->first();
+
+        if ($user) {
+            Auth::login($user);
+            $request->session()->regenerate();
+
+            session(['last_login' => now()->format('d M Y H:i')]);
+
+            $tujuan = $user->role === 'admin' ? 'dashboard' : 'pelanggan.dashboard';
+
+            return redirect()->route($tujuan)
+                ->with('success', 'Login Google berhasil. Anda masuk sebagai ' . ucfirst($user->role) . '.');
+        }
+
+        return redirect()->route('login')
+            ->with('error', 'Email Google (' . $email_user . ') belum terdaftar di sistem. Silakan daftar terlebih dahulu.');
     }
 }
