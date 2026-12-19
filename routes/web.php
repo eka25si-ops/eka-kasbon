@@ -8,9 +8,16 @@ use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UtangController;
+use App\Http\Controllers\ProfileController;
+
 
 // Guest
-Route::view('/', 'guest.home')->name('home');
+Route::get('/', function () {
+    $barangs = \App\Models\Barang::with('images')->latest()->get();
+
+    return view('guest.home', compact('barangs'));
+})->name('home');
+
 Route::get('/auth', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/auth', [AuthController::class, 'login'])->name('login.process');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -18,6 +25,11 @@ Route::post('/register', [AuthController::class, 'register'])->name('register.pr
 Route::get('/lupa-password', [AuthController::class, 'showForgot'])->name('password.request');
 Route::post('/lupa-password', [AuthController::class, 'resetPassword'])->name('password.reset.process');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profil', [ProfileController::class, 'update'])->name('profile.update');
+});
 
 // Login with Google
 Route::get('/auth/redirect-google', [AuthController::class, 'redirectToGoogle'])
